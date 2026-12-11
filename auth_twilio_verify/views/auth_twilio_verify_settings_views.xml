@@ -1,0 +1,43 @@
+<!-- Copyright 2026 Avunu LLC (avu.nu) -->
+<!-- License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html) -->
+<odoo>
+    <record id="view_auth_twilio_verify_settings_form" model="ir.ui.view">
+        <field name="name">auth_twilio_verify.settings.form</field>
+        <field name="model">auth_twilio_verify.settings</field>
+        <field name="arch" type="xml">
+            <form string="Text-Message Sign-in" create="false" delete="false">
+                <sheet>
+                    <group string="Twilio Verify">
+                        <field name="account_sid" />
+                        <field name="verify_service_sid" />
+                        <field
+                            name="has_auth_token"
+                            string="Auth Token is set"
+                            readonly="1"
+                        />
+                    </group>
+                    <group string="Message">
+                        <field name="template_sid" />
+                        <field name="origin_host" />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_auth_twilio_verify_settings" model="ir.actions.server">
+        <field name="name">Text-Message Sign-in</field>
+        <field name="model_id" ref="model_auth_twilio_verify_settings" />
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_settings()</field>
+    </record>
+
+    <menuitem
+        id="menu_auth_twilio_verify_settings"
+        name="Text-Message Sign-in"
+        parent="base.menu_administration"
+        action="action_auth_twilio_verify_settings"
+        groups="base.group_system"
+        sequence="90"
+    />
+</odoo>

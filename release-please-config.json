@@ -84,6 +84,16 @@
         "auth_oauth_link_by_email_multi_token/i18n_extra",
         "auth_oauth_link_by_email_multi_token/static/description"
       ]
+    },
+    "auth_twilio_verify": {
+      "component": "auth_twilio_verify-18.0",
+      "exclude-paths": [
+        "auth_twilio_verify/tests",
+        "auth_twilio_verify/readme",
+        "auth_twilio_verify/i18n",
+        "auth_twilio_verify/i18n_extra",
+        "auth_twilio_verify/static/description"
+      ]
     }
   }
 }
