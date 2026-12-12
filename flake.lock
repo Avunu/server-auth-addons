@@ -451,6 +451,23 @@
         "type": "github"
       }
     },
+    "oca-server-env": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796128407,
+        "narHash": "sha256-dWKsTnM5VUx36dVmJtU0nKimLgQ69OSffqL7WjwZnBQ=",
+        "owner": "OCA",
+        "repo": "server-env",
+        "rev": "32433ff3a58247bd2fdc4534b5efc84b6a1cdb53",
+        "type": "github"
+      },
+      "original": {
+        "owner": "OCA",
+        "ref": "18.0",
+        "repo": "server-env",
+        "type": "github"
+      }
+    },
     "ocb": {
       "flake": false,
       "locked": {
@@ -684,6 +701,7 @@
           "nixpkgs"
         ],
         "oca-server-auth": "oca-server-auth",
+        "oca-server-env": "oca-server-env",
         "ocb": "ocb",
         "odoo-nix": "odoo-nix",
         "standards-profile": "standards-profile"

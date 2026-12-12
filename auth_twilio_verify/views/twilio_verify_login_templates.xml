@@ -1,0 +1,116 @@
+<!-- Copyright 2026 Avunu LLC (avu.nu) -->
+<!-- License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html) -->
+<odoo>
+    <template
+        id="twilio_verify_login"
+        name="Sign in with a text message"
+        inherit_id="web.login"
+    >
+        <!-- The login form's class is set with t-attf-class, so match its static role. -->
+        <xpath expr="//form[@role='form']" position="after">
+            <div
+                id="o_twilio_verify"
+                class="mt-3"
+                data-request-url="/web/login/twilio_verify/request"
+                data-check-url="/web/login/twilio_verify/check"
+                data-passkey-start-url="/web/login/twilio_verify/passkey/start"
+                data-passkey-check-url="/web/login/twilio_verify/passkey/check"
+            >
+                <input
+                    type="hidden"
+                    id="o_twilio_verify_csrf"
+                    name="csrf_token"
+                    t-att-value="request.csrf_token()"
+                />
+                <button
+                    type="button"
+                    id="o_twilio_verify_start"
+                    class="btn btn-secondary w-100"
+                >Sign in with a text message</button>
+                <div id="o_twilio_verify_phone_step" class="d-none">
+                    <div class="mb-3">
+                        <label
+                            for="o_twilio_verify_phone"
+                            class="form-label"
+                        >Mobile number</label>
+                        <input
+                            type="tel"
+                            id="o_twilio_verify_phone"
+                            name="phone"
+                            class="form-control"
+                            autocomplete="tel"
+                            inputmode="tel"
+                            maxlength="32"
+                        />
+                        <div
+                            class="form-text"
+                        >Include the country code, starting with +.</div>
+                    </div>
+                    <button
+                        type="button"
+                        id="o_twilio_verify_send"
+                        class="btn btn-primary w-100"
+                    >Send code</button>
+                </div>
+                <div id="o_twilio_verify_code_step" class="d-none">
+                    <div class="mb-3">
+                        <label
+                            for="o_twilio_verify_code"
+                            class="form-label"
+                        >Sign-in code</label>
+                        <input
+                            type="text"
+                            id="o_twilio_verify_code"
+                            name="code"
+                            class="form-control"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            pattern="[0-9]{6}"
+                            maxlength="6"
+                        />
+                        <div
+                            class="form-text"
+                        >The code can take up to about a minute to arrive.</div>
+                    </div>
+                    <button
+                        type="button"
+                        id="o_twilio_verify_submit"
+                        class="btn btn-primary w-100"
+                    >Sign in</button>
+                    <div class="d-flex justify-content-between mt-2">
+                        <button
+                            type="button"
+                            id="o_twilio_verify_resend"
+                            class="btn btn-link btn-sm p-0"
+                        >Send a new code</button>
+                        <button
+                            type="button"
+                            id="o_twilio_verify_back"
+                            class="btn btn-link btn-sm p-0"
+                        >Back</button>
+                    </div>
+                </div>
+                <div id="o_twilio_verify_passkey_step" class="d-none">
+                    <button
+                        type="button"
+                        id="o_twilio_verify_passkey"
+                        class="btn btn-primary w-100"
+                    >Confirm with passkey</button>
+                    <div class="d-flex justify-content-between mt-2">
+                        <button
+                            type="button"
+                            id="o_twilio_verify_passkey_back"
+                            class="btn btn-link btn-sm p-0"
+                        >Start again</button>
+                    </div>
+                </div>
+                <div
+                    id="o_twilio_verify_message"
+                    class="mt-2 small"
+                    role="status"
+                    aria-live="polite"
+                />
+            </div>
+        </xpath>
+    </template>
+</odoo>

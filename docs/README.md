@@ -18,6 +18,7 @@ Odoo's `auth_oauth`.
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | [`auth_oauth_link_by_email`](auth_oauth_link_by_email.md)                         | On a first OAuth sign-in, links the active user whose login is the provider's verified email, for each provider that has the option on | AGPL-3.0-or-later |
 | [`auth_oauth_link_by_email_multi_token`](auth_oauth_link_by_email_multi_token.md) | Installs itself with OCA `auth_oauth_multi_token` so the link happens before that module's user lookup                                 | AGPL-3.0-or-later |
+| [`auth_twilio_verify`](auth_twilio_verify.md)                                     | Signs internal users in with a code that Twilio Verify texts to the mobile number on their account                                     | AGPL-3.0-or-later |
 
 Each module's README explains why it exists and how it works.
 
