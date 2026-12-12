@@ -1,0 +1,22 @@
+<!-- Copyright 2026 Avunu LLC (avu.nu) -->
+<!-- License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html) -->
+<odoo>
+    <record id="ir_cron_twilio_verify_send" model="ir.cron">
+        <field name="name">Text-Message Sign-in: Send Queued Codes</field>
+        <field name="model_id" ref="model_auth_twilio_verify_challenge" />
+        <field name="user_id" ref="base.user_root" />
+        <field name="state">code</field>
+        <field name="code">model._cron_send()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="ir_cron_twilio_verify_purge" model="ir.cron">
+        <field name="name">Text-Message Sign-in: Purge Old Rows</field>
+        <field name="model_id" ref="model_auth_twilio_verify_challenge" />
+        <field name="user_id" ref="base.user_root" />
+        <field name="state">code</field>
+        <field name="code">model._cron_purge()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

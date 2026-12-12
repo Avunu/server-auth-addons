@@ -19,6 +19,7 @@ allowed_types = [
 allowed_scopes = [
   "auth_oauth_link_by_email",
   "auth_oauth_link_by_email_multi_token",
+  "auth_twilio_verify",
   "ci",
   "deps",
   "docs",
