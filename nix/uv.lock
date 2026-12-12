@@ -1707,6 +1707,32 @@ wheels = [
 ]
 
 [[package]]
+name = "odoo-addon-auth-twilio-verify"
+version = "18.0.1.0.0"
+source = { editable = "../auth_twilio_verify" }
+dependencies = [
+    { name = "odoo" },
+    { name = "odoo-addon-server-environment" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "odoo", specifier = "==18.0.*" },
+    { name = "odoo-addon-server-environment", specifier = "==18.0.*" },
+]
+
+[[package]]
+name = "odoo-addon-server-environment"
+version = "18.0.1.1.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "odoo" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d7/ec/08ed4f463c2f8cf9b836f8fafb7ad3c4d0f61237471718824742eb70113d/odoo_addon_server_environment-18.0.1.1.5-py3-none-any.whl", hash = "sha256:a054346ee364c24ca1fc4abd90f35cd5b0d5c5a372165d8abf9c445d5596405e", size = 215672, upload-time = "2026-09-30T06:48:56.021Z" },
+]
+
+[[package]]
 name = "ofxparse"
 version = "0.21"
 source = { registry = "https://pypi.org/simple" }
@@ -1745,6 +1771,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/b6/06/9da9ee59a67fae7761aab3ccc84fa4f3f33f125b370f1ccdb915bf967c11/passlib-1.7.4.tar.gz", hash = "sha256:defd50f72b65c5402ab2c573830a6978e5f202ad0d984793c8dde2c4152ebe04", size = 689844, upload-time = "2020-10-08T19:00:52.121Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/3b/a4/ab6b7589382ca3df236e03faa71deac88cae040af60c071a78d254a62172/passlib-1.7.4-py2.py3-none-any.whl", hash = "sha256:aa6bca462b8d8bda89c70b382f0c298a20b5560af6cbfa2dce410c0a2fb669f1", size = 525554, upload-time = "2020-10-08T19:00:49.856Z" },
+]
+
+[[package]]
+name = "phonenumbers"
+version = "9.0.45"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/92/a6abb78a4dc88b5d25d5f98876b0fd703c551d639060e8a2662942081c6e/phonenumbers-9.0.45.tar.gz", hash = "sha256:965de6fdf10f5f6f2278154ad461713204f75e197f9fa8244710c52808a48794", size = 2315914, upload-time = "2026-12-04T11:24:15.651Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/92/f4/a5e4b654e532aeeb559f75d1a48b42c13e7aba211895b60751f30176bcdb/phonenumbers-9.0.45-py2.py3-none-any.whl", hash = "sha256:2bfce602d4256317daedaf54749d09c37dca6013f2d35b6c640b763206f93b80", size = 2596396, upload-time = "2026-12-04T11:24:12.584Z" },
 ]
 
 [[package]]
@@ -2253,6 +2288,7 @@ dependencies = [
     { name = "odoo" },
     { name = "odoo-addon-auth-oauth-link-by-email" },
     { name = "odoo-addon-auth-oauth-link-by-email-multi-token" },
+    { name = "odoo-addon-auth-twilio-verify" },
     { name = "packaging" },
 ]
 
@@ -2260,6 +2296,7 @@ dependencies = [
 dev = [
     { name = "debugpy" },
     { name = "freezegun" },
+    { name = "phonenumbers" },
     { name = "ruff" },
     { name = "watchdog" },
     { name = "websocket-client" },
@@ -2270,6 +2307,7 @@ requires-dist = [
     { name = "odoo", directory = "../.odoo-nix/odoo" },
     { name = "odoo-addon-auth-oauth-link-by-email", editable = "../auth_oauth_link_by_email" },
     { name = "odoo-addon-auth-oauth-link-by-email-multi-token", editable = "../auth_oauth_link_by_email_multi_token" },
+    { name = "odoo-addon-auth-twilio-verify", editable = "../auth_twilio_verify" },
     { name = "packaging" },
 ]
 
@@ -2277,6 +2315,7 @@ requires-dist = [
 dev = [
     { name = "debugpy" },
     { name = "freezegun" },
+    { name = "phonenumbers" },
     { name = "ruff" },
     { name = "watchdog" },
     { name = "websocket-client" },
