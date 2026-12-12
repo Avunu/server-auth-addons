@@ -84,10 +84,11 @@ Other controls:
 - An IPv6 client is counted per /64 network. IPv4 clients are counted per address.
 - Every send row is settled in its own savepoint. A row that fails for any reason ends
   in `failed`, clears its address, and does not stop the batch.
-- The response bodies for known, unknown, ambiguous, archived, portal and passkey
-  numbers are identical. Only whether a text is actually sent differs, and the response
-  does not show it. Responses that do not depend on the account (bad input, rate limits,
-  not configured) return at once.
+- The response bodies for known, unknown, ambiguous, archived and portal numbers are
+  identical. Only whether a text is actually sent differs, and the response does not
+  show it. Responses that do not depend on the account (bad input, rate limits, not
+  configured) return at once. A passkey user's response to a correct code differs, but
+  only someone who already holds the code can see it.
 - Log lines hold no phone number, code, SID, login or user id.
 - Redirects after sign-in are accepted only for plain paths on this site.
 - Counter and claim writes use their own committed cursor, so a wrong code is counted
@@ -126,11 +127,29 @@ after the text-message code is accepted. The user is sent to the TOTP page, and 
 second factor is still required. Trusted-device and TOTP policy rules are handled by
 core Odoo, as they are for a password sign-in.
 
+## Passkey users
+
+A user with a passkey gets the same text-message code. When Twilio accepts the code, the
+sign-in waits for the passkey. The user confirms with it, and only then is the session
+signed in. The passkey must belong to the user whose code was accepted. The step stays
+open for five minutes after the code, and a successful passkey confirmation closes it.
+The passkey step comes before any TOTP page, so both factors apply.
+
+A text-message code alone never signs a passkey user in. Password sign-in is unchanged,
+and the passkey step does not apply to it. The module depends on `auth_passkey`, which
+supplies the WebAuthn check.
+
+A password sign-in that starts in the same browser session ends a pending passkey step.
+The failed-login cooldown applies to the code step and the passkey step for passkey
+users, so their responses match everyone else's during a cooldown. A passkey failure
+that is not a cooldown is a plain refusal, whatever the cause: a missing challenge, a
+malformed response or a verifier error.
+
 ## Limitations
 
 - Internal users only. Portal users are excluded.
-- Passkey users cannot use text-message sign-in. The response is the same, and no
-  message is sent.
+- A passkey user who has lost the passkey cannot finish a text-message sign-in. Password
+  sign-in still works.
 - Mobile numbers are maintained by an administrator. Changing a partner's mobile number
   raises an access error for anyone outside the Settings group, including internal users
   with contact access. Portal users cannot set it either.
@@ -150,7 +169,8 @@ odoo-bin -c odoo.conf -d <testdb> -i auth_twilio_verify \
   --test-enable --test-tags /auth_twilio_verify --stop-after-init
 ```
 
-The test database must install `server_environment` and `phone_validation`. No test
-calls Twilio: a mock stops any live call. The commit behaviour of the counters can only
-be checked on a database that is not a test database. The passkey query test is skipped
-when `auth_passkey` is not installed.
+The test database must install `server_environment`, `phone_validation` and
+`auth_passkey`. No test calls Twilio: a mock stops any live call. The passkey tests
+replace the WebAuthn signature check with a mock, so they need no authenticator. The
+commit behaviour of the counters can only be checked on a database that is not a test
+database.

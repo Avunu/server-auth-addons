@@ -13,6 +13,7 @@
         "web",  # the login page that gets the text-message option
         "phone_validation",  # phone_format for E.164 (auto-installs mail)
         "server_environment",  # keeps the Auth Token out of the database
+        "auth_passkey",  # passkey users confirm with their passkey after the text code
     ],
     "data": [
         "security/ir.model.access.csv",

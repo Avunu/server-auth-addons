@@ -1,6 +1,5 @@
 # Copyright 2026 Avunu LLC (avu.nu)
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html)
-from unittest import mock
 
 from odoo import fields
 from odoo.tests import tagged
@@ -94,14 +93,13 @@ class TestSendQueue(TwilioVerifyCase):
         self.post.assert_not_called()
         self.assertEqual(self._state_of(queued)[0], "failed")
 
-    def test_cron_skips_blocked_user(self):
+    def test_cron_sends_to_passkey_user(self):
+        # A passkey user still gets the code. The passkey comes after it.
+        self._make_passkey(self.user)
         queued = self._queue()
-        with mock.patch.object(
-            type(self.user), "_twilio_verify_blocked", return_value=True
-        ):
-            self.model._cron_send()
-        self.post.assert_not_called()
-        self.assertEqual(self._state_of(queued)[0], "failed")
+        self.model._cron_send()
+        self.assertEqual(self.post.call_count, 1)
+        self.assertEqual(self._state_of(queued)[0], "pending")
 
 
 @tagged("post_install", "-at_install")

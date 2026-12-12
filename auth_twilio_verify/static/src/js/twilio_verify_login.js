@@ -28,6 +28,58 @@ function isEnterKey(ev) {
     return (ev.originalEvent || ev).key === "Enter";
 }
 
+function toBase64Url(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
+    }
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/[=]+$/, "");
+}
+
+function fromBase64Url(value) {
+    const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0)).buffer;
+}
+
+/** The server's request options, with the binary fields the browser expects. */
+function passkeyRequestOptions(options) {
+    const publicKey = {...options, challenge: fromBase64Url(options.challenge)};
+    if (Array.isArray(options.allowCredentials)) {
+        publicKey.allowCredentials = options.allowCredentials.map((item) => ({
+            ...item,
+            id: fromBase64Url(item.id),
+        }));
+    }
+    return publicKey;
+}
+
+/** The assertion as JSON with base64url fields, the shape the server verifies. */
+function passkeyResponseJson(credential) {
+    const response = credential.response;
+    const json = {
+        id: credential.id,
+        rawId: toBase64Url(credential.rawId),
+        type: credential.type,
+        response: {
+            authenticatorData: toBase64Url(response.authenticatorData),
+            clientDataJSON: toBase64Url(response.clientDataJSON),
+            signature: toBase64Url(response.signature),
+        },
+        clientExtensionResults: credential.getClientExtensionResults
+            ? credential.getClientExtensionResults()
+            : {},
+    };
+    if (response.userHandle) {
+        json.response.userHandle = toBase64Url(response.userHandle);
+    }
+    if (credential.authenticatorAttachment) {
+        json.authenticatorAttachment = credential.authenticatorAttachment;
+    }
+    return json;
+}
+
 publicWidget.registry.twilioVerifyLogin = publicWidget.Widget.extend({
     selector: "#o_twilio_verify",
     events: {
@@ -36,6 +88,8 @@ publicWidget.registry.twilioVerifyLogin = publicWidget.Widget.extend({
         "click #o_twilio_verify_submit": "_onSubmitClick",
         "click #o_twilio_verify_resend": "_onResendClick",
         "click #o_twilio_verify_back": "_onBackClick",
+        "click #o_twilio_verify_passkey": "_onPasskeyClick",
+        "click #o_twilio_verify_passkey_back": "_onBackClick",
         "keydown #o_twilio_verify_phone": "_onPhoneKeydown",
         "keydown #o_twilio_verify_code": "_onCodeKeydown",
     },
@@ -105,6 +159,10 @@ publicWidget.registry.twilioVerifyLogin = publicWidget.Widget.extend({
         }
     },
 
+    _onPasskeyClick() {
+        this._checkPasskey();
+    },
+
     _onBackClick() {
         this._flow += 1;
         this._abortOtp();
@@ -113,6 +171,7 @@ publicWidget.registry.twilioVerifyLogin = publicWidget.Widget.extend({
         this._el("o_twilio_verify_code").value = "";
         this._setMessage("");
         this._show("o_twilio_verify_code_step", false);
+        this._show("o_twilio_verify_passkey_step", false);
         this._show("o_twilio_verify_phone_step", true);
         this._el("o_twilio_verify_phone").focus();
     },
@@ -175,14 +234,73 @@ publicWidget.registry.twilioVerifyLogin = publicWidget.Widget.extend({
             redirect: this._redirectValue(),
         });
         if (result.payload) {
-            // The server has signed the session in; leave the page.
             this._abortOtp();
+            if (result.payload.status === "passkey") {
+                // The code is accepted and the server waits for the passkey. After
+                // Back, the phone step is showing, so the passkey step must not open.
+                if (flow !== this._flow) {
+                    this._busy = false;
+                    return;
+                }
+                // The passkey is the step after the code.
+                this._showPasskeyStep();
+                return;
+            }
+            // The server has signed the session in; leave the page.
             this._navigate(result.payload.redirect);
             return;
         }
         this._busy = false;
         if (flow === this._flow) {
             this._setMessage(result.error);
+        }
+    },
+
+    async _checkPasskey() {
+        if (this._busy) {
+            return;
+        }
+        if (!window.PublicKeyCredential || !navigator.credentials) {
+            this._setMessage(_t("Passkeys are not available in this browser."));
+            return;
+        }
+        this._busy = true;
+        this._setMessage("");
+        const flow = this._flow;
+        const started = await this._send(this.el.dataset.passkeyStartUrl, {});
+        if (flow !== this._flow) {
+            this._busy = false;
+            return;
+        }
+        if (!started.ok || !started.payload || !started.payload.challenge) {
+            this._busy = false;
+            this._showPasskeyError(
+                started.payload && started.payload.error,
+                this._errorText(started.payload)
+            );
+            return;
+        }
+        const assertion = await this._passkeyAssertion(started.payload);
+        if (flow !== this._flow) {
+            this._busy = false;
+            return;
+        }
+        if (assertion.error) {
+            this._busy = false;
+            this._setMessage(assertion.error);
+            return;
+        }
+        const result = await this._post(this.el.dataset.passkeyCheckUrl, {
+            webauthn_response: assertion.json,
+            redirect: this._redirectValue(),
+        });
+        if (result.payload) {
+            this._navigate(result.payload.redirect);
+            return;
+        }
+        this._busy = false;
+        if (flow === this._flow) {
+            this._showPasskeyError(result.errorCode, result.error);
         }
     },
 
@@ -251,6 +369,15 @@ publicWidget.registry.twilioVerifyLogin = publicWidget.Widget.extend({
         }
     },
 
+    _showPasskeyStep() {
+        this._busy = false;
+        this._stopResendCooldown();
+        this._show("o_twilio_verify_code_step", false);
+        this._show("o_twilio_verify_passkey_step", true);
+        this._setMessage(_t("Confirm with your passkey to finish signing in."));
+        this._el("o_twilio_verify_passkey").focus();
+    },
+
     _startResendCooldown() {
         this._stopResendCooldown();
         this._el("o_twilio_verify_resend").disabled = true;
@@ -270,7 +397,7 @@ publicWidget.registry.twilioVerifyLogin = publicWidget.Widget.extend({
     // Network helpers
     // --------------------------------------------------------------------------
 
-    async _post(url, fields) {
+    async _send(url, fields) {
         try {
             const response = await fetch(url, {
                 method: "POST",
@@ -279,13 +406,65 @@ publicWidget.registry.twilioVerifyLogin = publicWidget.Widget.extend({
             });
             // A framework or proxy error page is not JSON; treat it as unavailable.
             const payload = await response.json().catch(() => null);
-            if (response.ok && payload && payload.status === "ok") {
-                return {payload};
-            }
-            return {error: this._errorText(payload)};
+            return {ok: response.ok, payload};
         } catch {
-            return {error: this._errorText(null)};
+            return {ok: false, payload: null};
         }
+    },
+
+    async _post(url, fields) {
+        const {ok, payload} = await this._send(url, fields);
+        if (
+            ok &&
+            payload &&
+            (payload.status === "ok" || payload.status === "passkey")
+        ) {
+            return {payload};
+        }
+        return {
+            error: this._errorText(payload),
+            errorCode: payload ? payload.error : undefined,
+        };
+    },
+
+    /**
+     * Ask the browser for the passkey. Resolves to {json} or to {error} with the
+     * message to show. Each failure has its own message: a challenge that cannot be
+     * converted is a fault in the response, not a passkey the user cancelled.
+     */
+    async _passkeyAssertion(options) {
+        let publicKey = null;
+        try {
+            publicKey = passkeyRequestOptions(options);
+        } catch {
+            return {error: _t("Passkey sign-in could not start. Try again.")};
+        }
+        let credential = null;
+        try {
+            credential = await navigator.credentials.get({publicKey});
+        } catch {
+            credential = null;
+        }
+        if (!credential) {
+            return {error: _t("The passkey was not confirmed. Try again.")};
+        }
+        try {
+            return {json: JSON.stringify(passkeyResponseJson(credential))};
+        } catch {
+            return {error: _t("The passkey response could not be read. Try again.")};
+        }
+    },
+
+    /**
+     * Show a passkey failure. An expired sign-in cannot be retried on the server,
+     * so it returns to the phone step to request a new code.
+     */
+    _showPasskeyError(code, message) {
+        this._busy = false;
+        if (code === "passkey_expired") {
+            this._onBackClick();
+        }
+        this._setMessage(message);
     },
 
     _errorText(payload) {

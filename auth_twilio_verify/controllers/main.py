@@ -11,7 +11,7 @@ from odoo.http import request
 
 from odoo.addons.web.controllers.utils import _get_login_redirect_url
 
-from ..models.res_users import TWILIO_VERIFY_TYPE
+from ..models.res_users import PASSKEY_STEP_TYPE, TWILIO_VERIFY_TYPE
 from ..tools.phone import normalise_e164
 
 _logger = logging.getLogger(__name__)
@@ -29,6 +29,10 @@ CODE_PATTERN = re.compile(r"[0-9]{6}")
 GLOBAL_VALUE = "global"
 IP_SCOPES = ("send_ip", "check_ip")
 MAX_REDIRECT_LENGTH = 2048
+# The passkey step stays open this long after the text-message code is accepted.
+PASSKEY_PENDING_SECONDS = 300
+PASSKEY_PENDING_KEY = "auth_twilio_verify_passkey"
+MAX_PASSKEY_RESPONSE_LENGTH = 8192
 
 UNAVAILABLE = {
     "error": "unavailable",
@@ -58,6 +62,22 @@ INVALID_CODE = {
 RATE_LIMITED_CHECK = {
     "error": "rate_limited",
     "message": "Too many attempts. Wait a few minutes before trying again.",
+}
+PASSKEY_NEXT = {
+    "status": "passkey",
+    "message": "Confirm with your passkey to finish signing in.",
+}
+PASSKEY_EXPIRED = {
+    "error": "passkey_expired",
+    "message": "This sign-in has expired. Request a new code.",
+}
+PASSKEY_INVALID = {
+    "error": "passkey_invalid",
+    "message": "That passkey does not match this account. Try again.",
+}
+PASSKEY_UNREADABLE = {
+    "error": "invalid_passkey",
+    "message": "The passkey response could not be read. Try again.",
 }
 
 
@@ -138,10 +158,15 @@ def _queue_for_user(user, remote):
         _logger.warning("Text-message sign-in code could not be queued")
 
 
+def _now():
+    """Wall-clock time for the passkey step. Kept in one place so tests can move it."""
+    return time.time()
+
+
 def _requested_response(start, e164, remote):
     env = request.env(su=True)
     user = env["res.users"]._twilio_verify_lookup(env, e164)
-    if user and not user._twilio_verify_blocked():
+    if user:
         _queue_for_user(user, remote)
     _logger.info("Text-message sign-in code request handled")
     return _respond(start, 200, REQUESTED, pad=True)
@@ -154,7 +179,36 @@ def _denied_response(start, error):
     return _respond(start, 429, {"error": "cooldown", "message": message}, pad=True)
 
 
+def _passkey_pending_response(start, user, e164, code):
+    """Accept the code for a passkey user. The sign-in waits for the passkey.
+
+    The code is checked with Twilio here, so the count and the single-use state are
+    the same as for any other user. The session gets only the pending uid and an
+    expiry, which the passkey step reads back on the server.
+
+    The core failed-login cooldown wraps the check, as it does for every other
+    sign-in. Without it, a passkey number would answer differently during a cooldown.
+    The log line gets no user, so it stays free of account identifiers.
+    """
+    credential = {"type": TWILIO_VERIFY_TYPE, "login": "", "phone": e164, "code": code}
+    try:
+        with user._assert_can_auth():
+            user._twilio_verify_code_ok(credential, {"interactive": True})
+    except AccessDenied as error:
+        return _denied_response(start, error)
+    request.session[PASSKEY_PENDING_KEY] = {
+        "uid": user.id,
+        "expires": _now() + PASSKEY_PENDING_SECONDS,
+    }
+    _logger.info("Text-message sign-in code accepted; passkey step pending")
+    return _respond(start, 200, PASSKEY_NEXT, pad=True)
+
+
 def _sign_in_response(start, e164, code, redirect):
+    env = request.env(su=True)
+    user = env["res.users"]._twilio_verify_lookup(env, e164)
+    if user and user._twilio_verify_has_passkey():
+        return _passkey_pending_response(start, user, e164, code)
     credential = {"type": TWILIO_VERIFY_TYPE, "login": "", "phone": e164, "code": code}
     try:
         auth_info = request.session.authenticate(request.db, credential)
@@ -162,6 +216,36 @@ def _sign_in_response(start, e164, code, redirect):
         return _denied_response(start, error)
     target = _get_login_redirect_url(auth_info["uid"], _safe_redirect(redirect))
     return _respond(start, 200, {"status": "ok", "redirect": target}, pad=True)
+
+
+def _pending_uid():
+    """Return the uid whose code was accepted, while the passkey step is still open.
+
+    Once a sign-in starts in this session, core sets pre_uid or uid. The pending
+    state then ends, so the passkey step cannot switch the session to another user.
+    """
+    pending = request.session.get(PASSKEY_PENDING_KEY)
+    if not isinstance(pending, dict):
+        return None
+    if request.session.uid or request.session.pre_uid:
+        request.session.pop(PASSKEY_PENDING_KEY, None)
+        return None
+    uid, expires = pending.get("uid"), pending.get("expires")
+    if not isinstance(uid, int) or not isinstance(expires, int | float):
+        return None
+    if _now() > expires:
+        request.session.pop(PASSKEY_PENDING_KEY, None)
+        return None
+    return uid
+
+
+def _passkey_denied_response(start, error):
+    # Odoo's AccessDenied carries "Access denied" by default. Any other message
+    # comes from core, such as the failed-login cooldown.
+    if error.args == AccessDenied().args:
+        return _respond(start, 401, PASSKEY_INVALID)
+    message = error.args[0] if error.args else ""
+    return _respond(start, 429, {"error": "cooldown", "message": message})
 
 
 class TwilioVerifyController(http.Controller):
@@ -210,3 +294,51 @@ class TwilioVerifyController(http.Controller):
         if not _within_limit("check_phone", e164):
             return _respond(start, 429, RATE_LIMITED_CHECK)
         return _sign_in_response(start, e164, code, post.get("redirect"))
+
+    @http.route(
+        "/web/login/twilio_verify/passkey/start",
+        type="http",
+        auth="public",
+        methods=["POST"],
+        csrf=True,
+        readonly=False,
+    )
+    def twilio_verify_passkey_start(self, **post):
+        """Issue a WebAuthn challenge, only while a code is pending."""
+        if _pending_uid() is None:
+            return _respond(time.monotonic(), 401, PASSKEY_EXPIRED)
+        options = request.env["auth.passkey.key"]._start_auth()
+        return _respond(time.monotonic(), 200, options)
+
+    @http.route(
+        "/web/login/twilio_verify/passkey/check",
+        type="http",
+        auth="public",
+        methods=["POST"],
+        csrf=True,
+        readonly=False,
+    )
+    def twilio_verify_passkey_check(self, **post):
+        uid = _pending_uid()
+        if uid is None:
+            return _respond(time.monotonic(), 401, PASSKEY_EXPIRED)
+        webauthn = post.get("webauthn_response")
+        if not isinstance(webauthn, str) or not (
+            1 <= len(webauthn) <= MAX_PASSKEY_RESPONSE_LENGTH
+        ):
+            return _respond(time.monotonic(), 400, PASSKEY_UNREADABLE)
+        credential = {
+            "type": PASSKEY_STEP_TYPE,
+            "login": "",
+            "pending_uid": uid,
+            "webauthn_response": webauthn,
+        }
+        try:
+            auth_info = request.session.authenticate(request.db, credential)
+        except AccessDenied as error:
+            return _passkey_denied_response(time.monotonic(), error)
+        request.session.pop(PASSKEY_PENDING_KEY, None)
+        target = _get_login_redirect_url(
+            auth_info["uid"], _safe_redirect(post.get("redirect"))
+        )
+        return _respond(time.monotonic(), 200, {"status": "ok", "redirect": target})

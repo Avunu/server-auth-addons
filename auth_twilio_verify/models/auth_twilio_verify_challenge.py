@@ -164,12 +164,12 @@ class AuthTwilioVerifyChallenge(models.Model):
         self._mark_pending(challenge_id, user.id, sid)
 
     def _still_eligible(self, user):
-        """Re-check the unique, active, non-passkey match before the Twilio call."""
+        """Re-check the unique, active match before the Twilio call."""
         phone = user.twilio_verify_phone
         if not phone:
             return False
         match = self.env["res.users"]._twilio_verify_lookup(self.env, phone)
-        return bool(match) and match.id == user.id and not user._twilio_verify_blocked()
+        return bool(match) and match.id == user.id
 
     def _claim_send(self, challenge_id):
         with self._dedicated_cursor(self.env.cr.dbname) as cr:

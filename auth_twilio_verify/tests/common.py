@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html)
 import configparser
 import re
+import uuid
 from contextlib import contextmanager
 from datetime import timedelta
 from unittest import mock
@@ -26,6 +27,8 @@ LIVE_CALL_ERROR = "live Twilio call"
 SETTINGS_MODEL = "auth_twilio_verify.settings"
 CHALLENGE_MODEL = "auth_twilio_verify.challenge"
 RATE_LIMIT_MODEL = "auth_twilio_verify.rate_limit"
+PASSKEY_MODEL = "auth.passkey.key"
+PASSKEY_PUBLIC_KEY = "cHVibGljLWtleS1mb3ItdGVzdHM"
 
 
 def token_config(token=TOKEN):
@@ -118,6 +121,27 @@ class TwilioVerifyMixin:
                 }
             )
         )
+
+    def _make_passkey(self, user, identifier=None, sign_count=0):
+        """Create a passkey owned by ``user``.
+
+        The ORM only sets ``create_uid`` to the creating user, so the owner is written
+        with SQL, as core's own tests do.
+        """
+        identifier = identifier or uuid.uuid4().hex
+        key = (
+            self.env[PASSKEY_MODEL]
+            .sudo()
+            .create({"name": "Test key", "credential_identifier": identifier})
+        )
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE auth_passkey_key SET create_uid = %s, public_key = %s, "
+            "sign_count = %s WHERE id = %s",
+            (user.id, PASSKEY_PUBLIC_KEY, sign_count, key.id),
+        )
+        self.env.invalidate_all()
+        return key
 
     def _state_of(self, challenge):
         """Read the state through SQL so a raw-SQL write is always visible."""
