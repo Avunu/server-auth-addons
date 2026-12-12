@@ -17,6 +17,10 @@
       url = "github:OCA/server-auth/18.0";
       flake = false;
     };
+    oca-server-env = {
+      url = "github:OCA/server-env/18.0";
+      flake = false;
+    };
     # >>> odoo-nix: inputs (managed) >>>
     odoo-nix.url = "github:Avunu/odoo-nix/release-2";
     standards-profile = {
@@ -64,6 +68,10 @@
                 {
                   name = "server-auth";
                   src = inputs.oca-server-auth;
+                }
+                {
+                  name = "server-env";
+                  src = inputs.oca-server-env;
                 }
               ];
             };

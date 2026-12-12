@@ -19,6 +19,7 @@ dependencies = [
     "packaging",
     "odoo-addon-auth_oauth_link_by_email",
     "odoo-addon-auth_oauth_link_by_email_multi_token",
+    "odoo-addon-auth_twilio_verify",
     # <<< odoo-nix: install set <<<
 ]
 
@@ -34,6 +35,9 @@ dev = [
     # websocket-client (a missing one skips every tour silently).
     "freezegun",
     "websocket-client",
+    # auth_twilio_verify declares this as its external python dependency; the
+    # phone_validation formatter that its E.164 checks use needs it installed.
+    "phonenumbers",
 ]
 
 [tool.uv]
@@ -61,17 +65,25 @@ constraint-dependencies = ["setuptools<81"]
     "odoo-addon-auth_oidc" = { path = "../.odoo-nix/modules/server-auth/auth_oidc" }
     "odoo-addon-auth_oidc_environment" = { path = "../.odoo-nix/modules/server-auth/auth_oidc_environment" }
     "odoo-addon-auth_saml" = { path = "../.odoo-nix/modules/server-auth/auth_saml" }
+    "odoo-addon-auth_saml_environment" = { path = "../.odoo-nix/modules/server-env/auth_saml_environment" }
     "odoo-addon-auth_session_timeout" = { path = "../.odoo-nix/modules/server-auth/auth_session_timeout" }
     "odoo-addon-auth_signup_verify_email" = { path = "../.odoo-nix/modules/server-auth/auth_signup_verify_email" }
     "odoo-addon-auth_totp_enforce" = { path = "../.odoo-nix/modules/server-auth/auth_totp_enforce" }
+    "odoo-addon-auth_twilio_verify" = { path = "../auth_twilio_verify", editable = true }
     "odoo-addon-auth_user_case_insensitive" = { path = "../.odoo-nix/modules/server-auth/auth_user_case_insensitive" }
     "odoo-addon-base_group_subcontractor" = { path = "../.odoo-nix/modules/server-auth/base_group_subcontractor" }
     "odoo-addon-base_user_empty_password" = { path = "../.odoo-nix/modules/server-auth/base_user_empty_password" }
     "odoo-addon-base_user_show_email" = { path = "../.odoo-nix/modules/server-auth/base_user_show_email" }
     "odoo-addon-cross_connect_client" = { path = "../.odoo-nix/modules/server-auth/cross_connect_client" }
     "odoo-addon-cross_connect_server" = { path = "../.odoo-nix/modules/server-auth/cross_connect_server" }
+    "odoo-addon-data_encryption" = { path = "../.odoo-nix/modules/server-env/data_encryption" }
     "odoo-addon-impersonate_login" = { path = "../.odoo-nix/modules/server-auth/impersonate_login" }
+    "odoo-addon-mail_environment" = { path = "../.odoo-nix/modules/server-env/mail_environment" }
+    "odoo-addon-mail_environment_google_gmail" = { path = "../.odoo-nix/modules/server-env/mail_environment_google_gmail" }
     "odoo-addon-password_security" = { path = "../.odoo-nix/modules/server-auth/password_security" }
+    "odoo-addon-server_environment" = { path = "../.odoo-nix/modules/server-env/server_environment" }
+    "odoo-addon-server_environment_data_encryption" = { path = "../.odoo-nix/modules/server-env/server_environment_data_encryption" }
+    "odoo-addon-server_environment_ir_config_parameter" = { path = "../.odoo-nix/modules/server-env/server_environment_ir_config_parameter" }
     "odoo-addon-user_log_view" = { path = "../.odoo-nix/modules/server-auth/user_log_view" }
     "odoo-addon-users_ldap_mail" = { path = "../.odoo-nix/modules/server-auth/users_ldap_mail" }
     "odoo-addon-vault" = { path = "../.odoo-nix/modules/server-auth/vault" }
