@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Copyright 2026 Avunu LLC (avu.nu)
+    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
+-->
+<odoo noupdate="1">
+    <!-- Apple's client secret lives 180 days at most. Re-minting every 30 days keeps
+         it fresh; the job skips providers without a .p8 key configured. -->
+    <record id="cron_rotate_apple_client_secret" model="ir.cron">
+        <field name="name">OAuth: rotate Apple client secret</field>
+        <field name="interval_number">30</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True" />
+        <field
+            name="nextcall"
+            eval="datetime.now().replace(hour=3, minute=0, second=0)"
+        />
+        <field name="model_id" ref="auth_oauth.model_auth_oauth_provider" />
+        <field name="state">code</field>
+        <field name="code">model._cron_rotate_apple_client_secret()</field>
+    </record>
+</odoo>

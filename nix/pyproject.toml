@@ -19,6 +19,7 @@ dependencies = [
     "packaging",
     "odoo-addon-auth_oauth_link_by_email",
     "odoo-addon-auth_oauth_link_by_email_multi_token",
+    "odoo-addon-auth_oauth_signin",
     "odoo-addon-auth_twilio_verify",
     # <<< odoo-nix: install set <<<
 ]
@@ -38,6 +39,9 @@ dev = [
     # auth_twilio_verify declares this as its external python dependency; the
     # phone_validation formatter that its E.164 checks use needs it installed.
     "phonenumbers",
+    # OCA auth_oidc's tests import responses. Odoo's test loader imports the tests of
+    # every installed addon, and auth_oidc is installed by auth_oauth_signin.
+    "responses",
 ]
 
 [tool.uv]
@@ -62,6 +66,7 @@ constraint-dependencies = ["setuptools<81"]
     "odoo-addon-auth_oauth_link_by_email_multi_token" = { path = "../auth_oauth_link_by_email_multi_token", editable = true }
     "odoo-addon-auth_oauth_login_field" = { path = "../.odoo-nix/modules/server-auth/auth_oauth_login_field" }
     "odoo-addon-auth_oauth_multi_token" = { path = "../.odoo-nix/modules/server-auth/auth_oauth_multi_token" }
+    "odoo-addon-auth_oauth_signin" = { path = "../auth_oauth_signin", editable = true }
     "odoo-addon-auth_oidc" = { path = "../.odoo-nix/modules/server-auth/auth_oidc" }
     "odoo-addon-auth_oidc_environment" = { path = "../.odoo-nix/modules/server-auth/auth_oidc_environment" }
     "odoo-addon-auth_saml" = { path = "../.odoo-nix/modules/server-auth/auth_saml" }
