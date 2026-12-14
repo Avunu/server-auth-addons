@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Copyright 2026 Avunu LLC (avu.nu)
+    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
+-->
+<odoo>
+    <!-- The private key is not shown: it is read from the server environment only. -->
+    <record id="view_oauth_provider_form_apple" model="ir.ui.view">
+        <field name="name">auth.oauth.provider.form.apple</field>
+        <field name="model">auth.oauth.provider</field>
+        <field name="inherit_id" ref="auth_oauth.view_oauth_provider_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//group[field[@name='validation_endpoint']]" position="after">
+                <group string="Apple">
+                    <field name="apple_team_id" />
+                    <field name="apple_key_id" />
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
