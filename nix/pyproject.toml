@@ -107,6 +107,7 @@ packages = []
 [tool.uv.extra-build-dependencies]
 # >>> odoo-nix: sdist build deps (managed) >>>
 "docopt" = ["setuptools"]
+"gevent" = ["setuptools"]
 "odoo" = ["setuptools"]
 "ofxparse" = ["setuptools"]
 "python-ldap" = ["setuptools"]
@@ -116,4 +117,4 @@ packages = []
 
 [tool.odoo-nix]
 schema = 1
-profile = "github:Avunu/odoo-standards-profile/v1"
+profile = "github:Avunu/odoo-standards-profile/release"
