@@ -12,15 +12,47 @@ by [Avunu LLC](https://avunu.net) for our own client work and published for anyo
 use. The repository extends [OCA/server-auth](https://github.com/OCA/server-auth) and
 Odoo's `auth_oauth`.
 
-## Modules
+<!-- odoo-nix:begin addons -->
 
-| Module                                                                            | What it does                                                                                                                           | Licence           |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| [`auth_oauth_link_by_email`](auth_oauth_link_by_email.md)                         | On a first OAuth sign-in, links the active user whose login is the provider's verified email, for each provider that has the option on | AGPL-3.0-or-later |
-| [`auth_oauth_link_by_email_multi_token`](auth_oauth_link_by_email_multi_token.md) | Installs itself with OCA `auth_oauth_multi_token` so the link happens before that module's user lookup                                 | AGPL-3.0-or-later |
-| [`auth_twilio_verify`](auth_twilio_verify.md)                                     | Signs internal users in with a code that Twilio Verify texts to the mobile number on their account                                     | AGPL-3.0-or-later |
+<!-- prettier-ignore-start -->
 
-Each module's README explains why it exists and how it works.
+## Addons
+
+### [OAuth Sign-in: Link Existing Users by Email](auth_oauth_link_by_email.md)
+
+`auth_oauth_link_by_email`
+
+**This module trusts the OAuth providers you turn it on for.** A login from such a
+provider whose verified email equals an existing user's login signs in as that user, the
+first time and on every later sign-in, with no invitation and no manual linking. A user
+can sign in with any number of providers and any number of accounts at each.
+
+### [OAuth Sign-in: Link by Email with Multiple Tokens](auth_oauth_link_by_email_multi_token.md)
+
+`auth_oauth_link_by_email_multi_token`
+
+Glue between [`auth_oauth_link_by_email`](auth_oauth_link_by_email.md) and
+OCA's `auth_oauth_multi_token`. It installs itself when both are installed and changes
+nothing you configure.
+
+### [OAuth Sign-in: Apple](auth_oauth_signin.md)
+
+`auth_oauth_signin`
+
+Apple sign-in on Odoo's standard `auth_oauth` and `auth_oidc`. Apple needs two things
+that the standard flow does not provide, and this module adds both.
+
+### [Sign-in with a Text Message (Twilio Verify)](auth_twilio_verify.md)
+
+`auth_twilio_verify`
+
+Internal users can sign in with a six-digit code that Twilio Verify sends by SMS to the
+mobile number on their account. The password form stays the default. The text-message
+option is added below it on the login page.
+
+<!-- prettier-ignore-end -->
+
+<!-- odoo-nix:end addons -->
 
 ## Branches
 
