@@ -57,19 +57,20 @@ option is added below it on the login page.
 ## Branches
 
 `18.0` is the default branch and the one pull requests go to. Its code targets Odoo
-18.0, the series named in `.odoo-series`, and it is the branch to install or pin. When a
-newer Odoo series is maintained, it gets its own branch (`19.0`, …).
+18.0, the series named in `.odoo-series`. `18.0-release` moves only when a release is
+made, and is the branch to install or pin. When a newer Odoo series is maintained, it
+gets its own pair of branches (`19.0` and `19.0-release`, …).
 
 ## Install
 
 Requires Odoo 18.0 and a PostgreSQL database. Installing a module pulls in the modules
 it depends on (see below), and those must be on your `addons_path` first.
 
-With a plain Odoo checkout, clone this repository on its `18.0` branch and add it to the
-addons path:
+With a plain Odoo checkout, clone this repository on its `18.0-release` branch and add
+it to the addons path:
 
 ```sh
-git clone --branch 18.0 https://github.com/Avunu/server-auth-addons.git
+git clone --branch 18.0-release https://github.com/Avunu/server-auth-addons.git
 odoo-bin --addons-path=odoo/addons,/path/to/server-auth-addons,<your other addons paths> \
   -d <database> -i auth_oauth_link_by_email --stop-after-init
 ```
@@ -80,7 +81,7 @@ and the addons path is regenerated from the folders present (run `direnv reload`
 afterwards):
 
 ```sh
-odoo module add Avunu/server-auth-addons 18.0
+odoo module add Avunu/server-auth-addons 18.0-release
 ```
 
 Then turn on **Link Existing Users by Email** on each OAuth provider that should use it.
