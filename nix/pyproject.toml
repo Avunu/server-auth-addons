@@ -118,3 +118,7 @@ packages = []
 [tool.odoo-nix]
 schema = 1
 profile = "github:Avunu/odoo-standards-profile/release"
+
+[tool.odoo-nix.readme]
+title = "Avunu server auth addons"
+tagline = "Sign in to Odoo with Google, Apple or a text message"
