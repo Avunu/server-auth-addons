@@ -1,96 +1,115 @@
+<!-- odoo-nix:begin header -->
+
+<div align="center">
+
+<img src="auth_oauth_link_by_email/static/description/icon.svg" width="80" alt="">
+
 # Avunu server auth addons
 
-OAuth sign-in that links a first-time Google (or other) login to the Odoo user who
-already has that email, instead of failing with "You do not have access to this database
-or your invitation has expired." It is a set of Odoo 18.0 modules built and maintained
-by [Avunu LLC](https://avunu.net) for our own client work and published for anyone to
-use. The repository extends [OCA/server-auth](https://github.com/OCA/server-auth) and
-Odoo's `auth_oauth`.
+Sign in to Odoo with Google, Apple or a text message
 
-## Modules
+[![CI](https://github.com/Avunu/server-auth-addons/actions/workflows/ci.yml/badge.svg?branch=18.0)](https://github.com/Avunu/server-auth-addons/actions/workflows/ci.yml)
+[![License: AGPL-3](https://img.shields.io/badge/license-AGPL--3-blue)](LICENSE)
+[![Odoo 18.0](https://img.shields.io/badge/Odoo-18.0-blue)](https://github.com/odoo/odoo/tree/18.0)
+[![Documentation](https://img.shields.io/badge/docs-docs.avunu.net-blue)](https://docs.avunu.net/server-auth-addons/)
 
-| Module | What it does | Licence |
-| --- | --- | --- |
-| [`auth_oauth_link_by_email`](auth_oauth_link_by_email/README.md) | On a first OAuth sign-in, links the active user whose login is the provider's verified email, for each provider that has the option on | AGPL-3.0-or-later |
-| [`auth_oauth_link_by_email_multi_token`](auth_oauth_link_by_email_multi_token/README.md) | Installs itself with OCA `auth_oauth_multi_token` so the link happens before that module's user lookup | AGPL-3.0-or-later |
-| [`auth_twilio_verify`](auth_twilio_verify/README.md) | Signs internal users in with a code that Twilio Verify texts to the mobile number on their account | AGPL-3.0-or-later |
+</div>
 
-Each module's README explains why it exists and how it works.
+<!-- odoo-nix:end header -->
 
-## Branches
+## Overview
 
-`18.0` is the default branch and the one pull requests go to. Its code targets Odoo
-18.0, the series named in `.odoo-series`, and it is the branch to install or pin. When a
-newer Odoo series is maintained, it gets its own branch (`19.0`, …).
+These addons extend Odoo's `auth_oauth` and [OCA/server-auth](https://github.com/OCA/server-auth), so staff can sign in with an account or phone they already have.
 
-## Install
+<!-- odoo-nix:begin addons -->
 
-Requires Odoo 18.0 and a PostgreSQL database. Installing a module pulls in the modules
-it depends on (see below), and those must be on your `addons_path` first.
+## Addons
 
-With a plain Odoo checkout, clone this repository on its `18.0` branch and add it to the
-addons path:
+### [OAuth Sign-in: Link Existing Users by Email](auth_oauth_link_by_email/README.md)
+
+`auth_oauth_link_by_email`
+
+**This module trusts the OAuth providers you turn it on for.** A login from such a
+provider whose verified email equals an existing user's login signs in as that user, the
+first time and on every later sign-in, with no invitation and no manual linking. A user
+can sign in with any number of providers and any number of accounts at each.
+
+### [OAuth Sign-in: Link by Email with Multiple Tokens](auth_oauth_link_by_email_multi_token/README.md)
+
+`auth_oauth_link_by_email_multi_token`
+
+Glue between [`auth_oauth_link_by_email`](auth_oauth_link_by_email/README.md) and
+OCA's `auth_oauth_multi_token`. It installs itself when both are installed and changes
+nothing you configure.
+
+### [OAuth Sign-in: Apple](auth_oauth_signin/README.md)
+
+`auth_oauth_signin`
+
+Apple sign-in on Odoo's standard `auth_oauth` and `auth_oidc`. Apple needs two things
+that the standard flow does not provide, and this module adds both.
+
+### [Sign-in with a Text Message (Twilio Verify)](auth_twilio_verify/README.md)
+
+`auth_twilio_verify`
+
+Internal users can sign in with a six-digit code that Twilio Verify sends by SMS to the
+mobile number on their account. The password form stays the default. The text-message
+option is added below it on the login page.
+
+<!-- odoo-nix:end addons -->
+
+<!-- odoo-nix:begin installation -->
+
+## Installation
+
+In a project built with [odoo-nix](https://github.com/Avunu/odoo-nix):
 
 ```sh
-git clone --branch 18.0 https://github.com/Avunu/server-auth-addons.git
-odoo-bin --addons-path=odoo/addons,/path/to/server-auth-addons,<your other addons paths> \
-  -d <database> -i auth_oauth_link_by_email --stop-after-init
+odoo module add Avunu/server-auth-addons 18.0-release
 ```
 
-With [odoo-nix](https://github.com/Avunu/odoo-nix), add the repository from the dev
-shell. `odoo module add` accepts an `owner/repo` and a branch, adds it as a submodule,
-and the addons path is regenerated from the folders present (run `direnv reload`
-afterwards):
+Anywhere else, clone the repository and add it to your `addons_path`:
 
 ```sh
-odoo module add Avunu/server-auth-addons 18.0
+git clone --branch 18.0-release https://github.com/Avunu/server-auth-addons.git
 ```
 
-Then turn on **Link Existing Users by Email** on each OAuth provider that should use it.
+Each addon is also a zip and a wheel on the [releases page](https://github.com/Avunu/server-auth-addons/releases).
 
-## Dependencies
+The addons build on others from [OCA/server-auth](https://github.com/OCA/server-auth) and [OCA/server-env](https://github.com/OCA/server-env). Each addon's `__manifest__.py` lists what it needs.
 
-Each module's `__manifest__.py` is the source of truth.
+<!-- odoo-nix:end installation -->
 
-| Module | Needs from Odoo, OCA or others | Python packages |
-| --- | --- | --- |
-| `auth_oauth_link_by_email` | `auth_oauth` (Odoo) | none |
-| `auth_oauth_link_by_email_multi_token` | `auth_oauth_link_by_email` and `auth_oauth_multi_token` ([OCA/server-auth](https://github.com/OCA/server-auth)) | none |
+<!-- odoo-nix:begin support -->
+
+## Support
+
+- Documentation: [docs.avunu.net/server-auth-addons/](https://docs.avunu.net/server-auth-addons/)
+- Bug reports and questions: [GitHub issues](https://github.com/Avunu/server-auth-addons/issues)
+- E-mail: <mail@avu.nu>
+
+<!-- odoo-nix:end support -->
+
+<!-- odoo-nix:begin development -->
 
 ## Development
 
-The repository carries its own development environment, built by
-[odoo-nix](https://github.com/Avunu/odoo-nix) in addons mode. OCB and the repositories
-these modules depend on are flake inputs pinned in `flake.lock`, and the Python
-environment is locked in `nix/`. You need Nix with flakes, and optionally direnv.
-
 ```sh
-git clone https://github.com/Avunu/server-auth-addons.git && cd server-auth-addons
-direnv allow                  # or: nix develop --no-pure-eval
-devenv up                     # PostgreSQL, Odoo and Mailpit
-odoo db provision             # a database with every module here installed
+direnv allow         # or: nix develop --no-pure-eval
+devenv up            # PostgreSQL, Odoo and Mailpit
+odoo db provision    # a database with every addon here installed
 odoo test auth_oauth_link_by_email
 ```
 
-After `nix flake update`, or when a module gains a `depends` or a Python requirement,
-run `odoo project relock` and commit `flake.lock` and `nix/`. A new dependency on
-another repository also needs its input and an `externalSources` entry in `flake.nix`.
-See odoo-nix's
-[A repository of addons](https://github.com/Avunu/odoo-nix/blob/main/docs/scaffolding/addons-repository.md).
+Pull requests go to `18.0`. The managed files, checks and release flow are described in the [standards documentation](https://docs.avunu.net/odoo-nix/docs/standards/).
 
-## Tests
+<!-- odoo-nix:end development -->
 
-Odoo runs a module's tests when you install or update it with `--test-enable`. Select a
-module's tests with a `--test-tags` filter and use a throwaway database:
+<!-- odoo-nix:begin license -->
 
-```sh
-odoo-bin -c odoo.conf -d <testdb> -i auth_oauth_link_by_email \
-  --test-enable --test-tags /auth_oauth_link_by_email --stop-after-init
-```
+## License
 
-Both modules have automated tests; each README runs them with this same command.
+AGPL-3, Copyright (c) Avunu LLC → [LICENSE](LICENSE)
 
-## Licence
-
-Every module is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE),
-as its `__manifest__.py` also states (`AGPL-3`, Odoo's identifier for version 3).
+<!-- odoo-nix:end license -->
